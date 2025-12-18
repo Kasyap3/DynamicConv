@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Conversation SDK - Interactive Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .card.half-width {
+            grid-column: span 2;
+        }
+
+        .mood-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .mood-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .mood-happy { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .mood-neutral { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .mood-sad { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .mood-stressed { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+
+        .mood-info {
+            flex: 1;
+        }
+
+        .mood-info h3 {
+            margin-bottom: 5px;
+            color: #333;
+            font-size: 1.5em;
+        }
+
+        .mood-info p {
+            color: #666;
+            font-size: 0.9em;
+            margin: 5px 0;
+        }
+
+        .tone-badge {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 5px 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .conversation {
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            max-height: 400px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+            font-size: 0.9em;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            line-height: 1.5;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-time {
+            font-size: 0.75em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+
+        .health-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .metric-value {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+            border-radius: 5px;
+        }
+
+        .knowledge-graph-container {
+            min-height: 400px;
+            position: relative;
+            background: #f8f9fa;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .graph-svg {
+            width: 100%;
+            height: 400px;
+        }
+
+        .graph-node {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .graph-node:hover {
+            filter: brightness(1.2);
+        }
+
+        .graph-node-text {
+            font-size: 12px;
+            font-weight: 600;
+            fill: white;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .graph-edge {
+            stroke: #667eea;
+            stroke-width: 2;
+            opacity: 0.6;
+            transition: opacity 0.3s;
+        }
+
+        .graph-edge:hover {
+            opacity: 1;
+            stroke-width: 3;
+        }
+
+        .learning-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .calendar-events {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .event-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s;
+        }
+
+        .event-item:hover {
+            transform: translateX(5px);
+        }
+
+        .event-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .event-time {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-top: 15px;
+        }
+
+        .chart-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .mood-timeline {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+
+        .timeline-point {
+            min-width: 60px;
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .timeline-mood {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .timeline-time {
+            font-size: 0.75em;
+            color: #666;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .feature-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .feature-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .feature-desc {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .tone-characteristics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .characteristic {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .characteristic-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .characteristic-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .characteristic-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 18px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+
+        .typing-indicator.active {
+            display: block;
+        }
+
+        .typing-dots {
+            display: inline-block;
+        }
+
+        .typing-dots span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .health-chart {
+            margin-top: 15px;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+            font-size: 0.85em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .health-metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Dynamic Conversation SDK</h1>
+            <p>Context-Aware Empathy with Adaptive Conversational Tone</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h2>Mood & Tone Analysis</h2>
+                <div class="mood-indicator">
+                    <div class="mood-circle mood-happy" id="moodCircle">😊</div>
+                    <div class="mood-info">
+                        <h3 id="moodState">Happy</h3>
+                        <p id="moodScore">Score: 0.75 | Confidence: 0.85</p>
+                        <div id="toneBadges">
+                            <span class="tone-badge">Friendly</span>
+                            <span class="tone-badge">Encouraging</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="moodProgress" style="width: 75%"></div>
+                </div>
+                <div class="tone-characteristics" id="toneCharacteristics">
+                    <div class="characteristic">
+                        <div class="characteristic-label">Warmth</div>
+                        <div class="characteristic-bar">
+                            <div class="characteristic-fill" style="width: 70%"></div>
+                        </div>
+                    </div>
+                    <div class="characteristic">
+                        <div class="characteristic-label">Pace</div>
+                        <div class="characteristic-bar">
+                            <div class="characteristic-fill" style="width: 80%"></div>
+                        </div>
+                    </div>
+                    <div class="characteristic">
+                        <div class="characteristic-label">Formality</div>
+                        <div class="characteristic-bar">
+                            <div class="characteristic-fill" style="width: 30%"></div>
+                        </div>
+                    </div>
+                    <div class="characteristic">
+                        <div class="characteristic-label">Enthusiasm</div>
+                        <div class="characteristic-bar">
+                            <div class="characteristic-fill" style="width: 70%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Health Metrics</h2>
+                <div class="health-metrics">
+                    <div class="metric">
+                        <div class="metric-value" id="stressLevel">0.30</div>
+                        <div class="metric-label">Stress Level</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="stressProgress" style="width: 30%"></div>
+                        </div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="sleepQuality">0.85</div>
+                        <div class="metric-label">Sleep Quality</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="sleepProgress" style="width: 85%"></div>
+                        </div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="activityLevel">0.72</div>
+                        <div class="metric-label">Activity Level</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="activityProgress" style="width: 72%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="health-chart">
+                    <canvas class="chart-canvas" id="healthChart"></canvas>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #667eea;"></div>
+                            <span>Stress</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #43e97b;"></div>
+                            <span>Sleep</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f093fb;"></div>
+                            <span>Activity</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Mood Timeline</h2>
+                <div class="mood-timeline" id="moodTimeline">
+                    <div class="timeline-point">
+                        <div class="timeline-mood">😊</div>
+                        <div class="timeline-time">2h ago</div>
+                    </div>
+                    <div class="timeline-point">
+                        <div class="timeline-mood">😐</div>
+                        <div class="timeline-time">5h ago</div>
+                    </div>
+                    <div class="timeline-point">
+                        <div class="timeline-mood">😊</div>
+                        <div class="timeline-time">8h ago</div>
+                    </div>
+                    <div class="timeline-point">
+                        <div class="timeline-mood">😰</div>
+                        <div class="timeline-time">12h ago</div>
+                    </div>
+                    <div class="timeline-point">
+                        <div class="timeline-mood">😊</div>
+                        <div class="timeline-time">1d ago</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full-width conversation">
+                <h2>Conversation Interface</h2>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-avatar">AI</div>
+                        <div>
+                            <div class="message-content">Hello! I'm your dynamic conversation assistant. I adapt my tone based on your mood and context. How can I help you today?</div>
+                            <div class="message-time">Just now</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+                    <button class="send-button" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <h2>Knowledge Graph Visualization</h2>
+                <div class="knowledge-graph-container">
+                    <svg class="graph-svg" id="knowledgeGraphSVG"></svg>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Learning & Improvement</h2>
+                <div class="learning-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="interactionsCount">1,247</div>
+                        <div class="stat-label">Total Interactions</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="improvementsCount">23</div>
+                        <div class="stat-label">Improvements Applied</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="satisfactionScore">0.89</div>
+                        <div class="stat-label">Avg Satisfaction</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="learningRate">+12%</div>
+                        <div class="stat-label">Performance Trend</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas class="chart-canvas" id="learningChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Upcoming Events</h2>
+                <div class="calendar-events">
+                    <div class="event-item">
+                        <div class="event-title">Team Meeting</div>
+                        <div class="event-time">Today, 2:00 PM - 3:00 PM</div>
+                    </div>
+                    <div class="event-item">
+                        <div class="event-title">Wellness Check</div>
+                        <div class="event-time">Tomorrow, 10:00 AM</div>
+                    </div>
+                    <div class="event-item">
+                        <div class="event-title">Project Review</div>
+                        <div class="event-time">Friday, 3:00 PM - 4:00 PM</div>
+                    </div>
+                    <div class="event-item">
+                        <div class="event-title">Health Sync</div>
+                        <div class="event-time">Saturday, 8:00 AM</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Active Features</h2>
+                <div class="feature-grid">
+                    <div class="feature-item">
+                        <div class="feature-title">Mood Detection</div>
+                        <div class="feature-desc">Real-time analysis from multiple data sources</div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-title">Tone Adaptation</div>
+                        <div class="feature-desc">Dynamic style adjustment based on context</div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-title">Health Integration</div>
+                        <div class="feature-desc">Connected to Apple Health, Google Fit, Fitbit</div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-title">Self-Learning</div>
+                        <div class="feature-desc">Continuous improvement from feedback</div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-title">Knowledge Graph</div>
+                        <div class="feature-desc">Structured relationship mapping</div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-title">Reactive Agent</div>
+                        <div class="feature-desc">Event-driven proactive responses</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const moods = [
+            { state: 'Happy', emoji: '😊', class: 'mood-happy', score: 0.75, tones: ['Friendly', 'Encouraging'], warmth: 0.7, pace: 0.8, formality: 0.3, enthusiasm: 0.7 },
+            { state: 'Stressed', emoji: '😰', class: 'mood-stressed', score: 0.25, tones: ['Calm', 'Supportive'], warmth: 0.8, pace: 0.5, formality: 0.5, enthusiasm: 0.3 },
+            { state: 'Neutral', emoji: '😐', class: 'mood-neutral', score: 0.50, tones: ['Professional', 'Friendly'], warmth: 0.6, pace: 0.7, formality: 0.5, enthusiasm: 0.5 },
+            { state: 'Sad', emoji: '😢', class: 'mood-sad', score: 0.30, tones: ['Empathetic', 'Supportive'], warmth: 0.9, pace: 0.6, formality: 0.4, enthusiasm: 0.3 }
+        ];
+
+        const responses = {
+            'stressed': [
+                "I understand you're feeling stressed. Let's take a moment to breathe. I'm here to support you.",
+                "Stress can be overwhelming. Would you like to talk about what's on your mind? I'm here to listen.",
+                "I notice you're under stress. Let's work through this together, one step at a time."
+            ],
+            'sad': [
+                "I'm sorry you're feeling down. I'm here for you, and we can work through this together.",
+                "It sounds like you're going through a tough time. Remember, I'm here to support you.",
+                "I understand this is difficult. Take your time, and know that I'm here whenever you need me."
+            ],
+            'happy': [
+                "That's wonderful to hear! I'm so glad things are going well for you!",
+                "Great! I love hearing positive updates. How can I help you make the most of this good energy?",
+                "That's fantastic! I'm excited for you. What would you like to accomplish today?"
+            ],
+            'default': [
+                "I understand. How can I help you with that?",
+                "That's interesting. Tell me more about it.",
+                "I'm here to help. What would you like to do next?"
+            ]
+        };
+
+        // Knowledge Graph Setup
+        function initKnowledgeGraph() {
+            const svg = document.getElementById('knowledgeGraphSVG');
+            const width = svg.clientWidth || 800;
+            const height = 400;
+            svg.setAttribute('width', width);
+            svg.setAttribute('height', height);
+
+            const nodes = [
+                { id: 'user', label: 'User', x: width / 2, y: 50, color: '#667eea' },
+                { id: 'health', label: 'Health', x: width * 0.2, y: height * 0.3, color: '#43e97b' },
+                { id: 'goals', label: 'Goals', x: width * 0.8, y: height * 0.3, color: '#f093fb' },
+                { id: 'activity', label: 'Activity', x: width * 0.1, y: height * 0.7, color: '#4facfe' },
+                { id: 'preferences', label: 'Preferences', x: width * 0.9, y: height * 0.7, color: '#fa709a' },
+                { id: 'mood', label: 'Mood', x: width * 0.5, y: height * 0.6, color: '#fee140' },
+                { id: 'calendar', label: 'Calendar', x: width * 0.3, y: height * 0.8, color: '#764ba2' },
+                { id: 'knowledge', label: 'Knowledge', x: width * 0.7, y: height * 0.8, color: '#667eea' }
+            ];
+
+            const edges = [
+                { from: 'user', to: 'health' },
+                { from: 'user', to: 'goals' },
+                { from: 'user', to: 'mood' },
+                { from: 'health', to: 'activity' },
+                { from: 'health', to: 'mood' },
+                { from: 'goals', to: 'preferences' },
+                { from: 'mood', to: 'calendar' },
+                { from: 'mood', to: 'knowledge' },
+                { from: 'activity', to: 'calendar' },
+                { from: 'preferences', to: 'knowledge' }
+            ];
+
+            // Draw edges
+            edges.forEach(edge => {
+                const fromNode = nodes.find(n => n.id === edge.from);
+                const toNode = nodes.find(n => n.id === edge.to);
+                if (fromNode && toNode) {
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', fromNode.x);
+                    line.setAttribute('y1', fromNode.y);
+                    line.setAttribute('x2', toNode.x);
+                    line.setAttribute('y2', toNode.y);
+                    line.setAttribute('class', 'graph-edge');
+                    svg.appendChild(line);
+                }
+            });
+
+            // Draw nodes
+            nodes.forEach(node => {
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', node.x);
+                circle.setAttribute('cy', node.y);
+                circle.setAttribute('r', 35);
+                circle.setAttribute('fill', node.color);
+                circle.setAttribute('class', 'graph-node');
+                circle.addEventListener('mouseenter', () => highlightNode(node.id));
+                circle.addEventListener('mouseleave', () => clearHighlight());
+                svg.appendChild(circle);
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', node.x);
+                text.setAttribute('y', node.y + 5);
+                text.setAttribute('class', 'graph-node-text');
+                text.textContent = node.label;
+                svg.appendChild(text);
+            });
+        }
+
+        function highlightNode(nodeId) {
+            const svg = document.getElementById('knowledgeGraphSVG');
+            const edges = svg.querySelectorAll('.graph-edge');
+            edges.forEach(edge => {
+                // Simple highlight logic
+                edge.style.opacity = '0.3';
+            });
+        }
+
+        function clearHighlight() {
+            const svg = document.getElementById('knowledgeGraphSVG');
+            const edges = svg.querySelectorAll('.graph-edge');
+            edges.forEach(edge => {
+                edge.style.opacity = '0.6';
+            });
+        }
+
+        // Health Chart
+        function drawHealthChart() {
+            const canvas = document.getElementById('healthChart');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = 150;
+
+            const data = {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                stress: [0.4, 0.35, 0.3, 0.28, 0.32, 0.25, 0.3],
+                sleep: [0.8, 0.85, 0.82, 0.88, 0.85, 0.9, 0.85],
+                activity: [0.65, 0.7, 0.72, 0.68, 0.75, 0.8, 0.72]
+            };
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 40;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw grid
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = padding + (chartHeight / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+            }
+
+            // Draw lines
+            const colors = { stress: '#667eea', sleep: '#43e97b', activity: '#f093fb' };
+            
+            Object.keys(colors).forEach(key => {
+                ctx.strokeStyle = colors[key];
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                data[key].forEach((value, index) => {
+                    const x = padding + (chartWidth / (data.labels.length - 1)) * index;
+                    const y = padding + chartHeight - (value * chartHeight);
+                    
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                
+                ctx.stroke();
+            });
+
+            // Draw labels
+            ctx.fillStyle = '#666';
+            ctx.font = '10px sans-serif';
+            data.labels.forEach((label, index) => {
+                const x = padding + (chartWidth / (data.labels.length - 1)) * index;
+                ctx.fillText(label, x - 10, height - 10);
+            });
+        }
+
+        // Learning Chart
+        function drawLearningChart() {
+            const canvas = document.getElementById('learningChart');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = 200;
+
+            const data = [0.75, 0.78, 0.82, 0.85, 0.87, 0.89, 0.89];
+            const labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7'];
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 40;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw area
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+            ctx.beginPath();
+            data.forEach((value, index) => {
+                const x = padding + (chartWidth / (data.length - 1)) * index;
+                const y = padding + chartHeight - (value * chartHeight);
+                if (index === 0) {
+                    ctx.moveTo(x, padding + chartHeight);
+                    ctx.lineTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            ctx.lineTo(padding + chartWidth, padding + chartHeight);
+            ctx.closePath();
+            ctx.fill();
+
+            // Draw line
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            data.forEach((value, index) => {
+                const x = padding + (chartWidth / (data.length - 1)) * index;
+                const y = padding + chartHeight - (value * chartHeight);
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            ctx.stroke();
+
+            // Draw points
+            ctx.fillStyle = '#667eea';
+            data.forEach((value, index) => {
+                const x = padding + (chartWidth / (data.length - 1)) * index;
+                const y = padding + chartHeight - (value * chartHeight);
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw labels
+            ctx.fillStyle = '#666';
+            ctx.font = '10px sans-serif';
+            labels.forEach((label, index) => {
+                const x = padding + (chartWidth / (labels.length - 1)) * index;
+                ctx.fillText(label, x - 15, height - 10);
+            });
+        }
+
+        function updateMood(moodIndex) {
+            const mood = moods[moodIndex];
+            const circle = document.getElementById('moodCircle');
+            const state = document.getElementById('moodState');
+            const score = document.getElementById('moodScore');
+            const progress = document.getElementById('moodProgress');
+            const badges = document.getElementById('toneBadges');
+
+            circle.className = `mood-circle ${mood.class}`;
+            circle.textContent = mood.emoji;
+            state.textContent = mood.state;
+            score.textContent = `Score: ${mood.score.toFixed(2)} | Confidence: 0.85`;
+            progress.style.width = `${mood.score * 100}%`;
+
+            badges.innerHTML = mood.tones.map(tone => 
+                `<span class="tone-badge">${tone}</span>`
+            ).join('');
+
+            // Update tone characteristics
+            document.querySelectorAll('.characteristic-fill').forEach((fill, index) => {
+                const values = [mood.warmth, mood.pace, mood.formality, mood.enthusiasm];
+                fill.style.width = `${values[index] * 100}%`;
+            });
+        }
+
+        function detectMoodFromText(text) {
+            const lowerText = text.toLowerCase();
+            if (lowerText.includes('stressed') || lowerText.includes('overwhelmed') || lowerText.includes('pressure')) {
+                return 1; // Stressed
+            } else if (lowerText.includes('sad') || lowerText.includes('down') || lowerText.includes('depressed')) {
+                return 3; // Sad
+            } else if (lowerText.includes('happy') || lowerText.includes('great') || lowerText.includes('excited')) {
+                return 0; // Happy
+            }
+            return 2; // Neutral
+        }
+
+        function getResponse(text) {
+            const lowerText = text.toLowerCase();
+            if (lowerText.includes('stressed') || lowerText.includes('overwhelmed')) {
+                return responses.stressed[Math.floor(Math.random() * responses.stressed.length)];
+            } else if (lowerText.includes('sad') || lowerText.includes('down')) {
+                return responses.sad[Math.floor(Math.random() * responses.sad.length)];
+            } else if (lowerText.includes('happy') || lowerText.includes('great')) {
+                return responses.happy[Math.floor(Math.random() * responses.happy.length)];
+            }
+            return responses.default[Math.floor(Math.random() * responses.default.length)];
+        }
+
+        function addMessage(text, isUser) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${isUser ? 'You' : 'AI'}</div>
+                <div>
+                    <div class="message-content">${text}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            addMessage(text, true);
+            input.value = '';
+            
+            // Detect mood and update UI
+            const moodIndex = detectMoodFromText(text);
+            updateMood(moodIndex);
+            
+            // Show typing indicator
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.classList.add('active');
+            
+            // Simulate thinking time
+            setTimeout(() => {
+                typingIndicator.classList.remove('active');
+                const response = getResponse(text);
+                addMessage(response, false);
+                
+                // Update metrics slightly
+                updateMetrics();
+            }, 1500);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function updateMetrics() {
+            // Slight random variations for demo
+            const stress = (0.3 + Math.random() * 0.1).toFixed(2);
+            const sleep = (0.85 + Math.random() * 0.05).toFixed(2);
+            const activity = (0.72 + Math.random() * 0.08).toFixed(2);
+            
+            document.getElementById('stressLevel').textContent = stress;
+            document.getElementById('sleepQuality').textContent = sleep;
+            document.getElementById('activityLevel').textContent = activity;
+            
+            document.getElementById('stressProgress').style.width = `${stress * 100}%`;
+            document.getElementById('sleepProgress').style.width = `${sleep * 100}%`;
+            document.getElementById('activityProgress').style.width = `${activity * 100}%`;
+            
+            drawHealthChart();
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            initKnowledgeGraph();
+            drawHealthChart();
+            drawLearningChart();
+            updateMetrics();
+        });
+
+        window.addEventListener('resize', () => {
+            drawHealthChart();
+            drawLearningChart();
+            initKnowledgeGraph();
+        });
+
+        // Simulate real-time updates
+        setInterval(() => {
+            const interactions = parseInt(document.getElementById('interactionsCount').textContent.replace(',', ''));
+            if (Math.random() > 0.7) {
+                document.getElementById('interactionsCount').textContent = (interactions + 1).toLocaleString();
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
